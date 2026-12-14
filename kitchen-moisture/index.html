@@ -3,6 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#06222e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kitchen RH">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>Kitchen moisture load</title>
 <meta name="claude:search" content="A commercial kitchen moisture load calculator using the energy input method. List cooking appliances with rated power, usage factor (diversity) and evaporation efficiency, allow for hood capture, and get the moisture released to the room in kg/hr. It then sizes dehumidifier capacity and the ventilation airflow needed to hold a target relative humidity, with a psychrometric moisture balance for summer and winter outdoor air.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -343,6 +350,8 @@ $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.write
 
 $('lib').innerHTML=LIB.map(x=>`<tr><td>${esc(x.n)}</td><td>${x.kw}</td><td>${x.div}</td><td>${x.eta}</td></tr>`).join('');
 loadFields();renderRows();
+/* Offline support when served from GitHub Pages; skipped where service workers are not allowed */
+try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{})}catch(e){}
 }
 </script>
 </body>

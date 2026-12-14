@@ -80,3 +80,9 @@ To try it on a computer: `python3 -m http.server` in this folder, then open http
 - Optional: water vapour from gas combustion (natural gas or LPG).
 
 Default η and diversity values are typical estimates. Check them against manufacturer data.
+
+## Kitchen moisture: using it on your phone
+
+Once GitHub Pages publishes the branch with this folder, open `https://paulb-ai.github.io/Apps/kitchen-moisture/` on your phone, then use **Add to Home Screen** (iPhone, Safari) or **Install app** (Android, Chrome). The app has its own icon and works offline.
+
+Its files (`kitchen-moisture/manifest.webmanifest`, `kitchen-moisture/sw.js`, `kitchen-moisture/icons/`) only cover the `kitchen-moisture/` folder, so Lean Plan's offline support and saved data are not affected.
