@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kitchen moisture load</title>
-<meta name="claude:search" content="A commercial kitchen moisture load calculator using the energy input method. List cooking appliances with rated power, evaporation efficiency and diversity, allow for hood capture, and get the moisture released to the room in kg/hr. It then sizes dehumidifier capacity and the ventilation airflow needed to hold a target relative humidity, with a psychrometric moisture balance for summer and winter outdoor air.">
+<meta name="claude:search" content="A commercial kitchen moisture load calculator using the energy input method. List cooking appliances with rated power, usage factor (diversity) and evaporation efficiency, allow for hood capture, and get the moisture released to the room in kg/hr. It then sizes dehumidifier capacity and the ventilation airflow needed to hold a target relative humidity, with a psychrometric moisture balance for summer and winter outdoor air.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap">
@@ -111,7 +111,7 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px}
 <main class="wrap">
  <section>
   <h2>Appliances</h2>
-  <p class="lead">Choose an appliance type to load typical factors, then enter the rated input from the data plate. η is the share of the input energy that ends up evaporating water. Diversity is the average share of rated input used over the peak hour.</p>
+  <p class="lead">Choose an appliance type to load typical factors, then enter the rated input from the data plate. <b>Usage factor (diversity)</b> is the average share of the rated input actually used over the peak hour. <b>Evaporation efficiency</b> is the share of that energy that turns water into steam; it is not the manufacturer's cooking efficiency. On a computer, hover over a column name for more detail.</p>
   <div class="bar">
    <button class="pri" id="add" type="button">Add appliance</button>
    <button id="copy" type="button">Copy summary</button>
@@ -119,7 +119,7 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px}
    <button id="clear" type="button">Clear all</button>
   </div>
   <p class="hint" id="sampleNote">Sample kitchen loaded: replace it with your own appliances.</p>
-  <div class="head"><span>Appliance</span><span>Rated input kW</span><span>Qty</span><span>η %</span><span>Diversity %</span><span>Hood</span><span>Fuel</span><span style="text-align:right">kg/hr to room</span><span></span></div>
+  <div class="head"><span>Appliance</span><span>Rated input kW</span><span>Qty</span><span title="Average share of the rated input actually used over the peak hour (thermostat cycling, idle time, part load). 100% = running flat out all hour.">Usage factor (diversity) %</span><span title="Share of the energy used that evaporates water into steam. Not the manufacturer's cooking efficiency.">Evaporation efficiency %</span><span>Hood</span><span>Fuel</span><span style="text-align:right">kg/hr to room</span><span></span></div>
   <div id="rows"></div>
   <div class="tot">
    <span>Generated <b id="tGen">0</b> kg/hr</span>
@@ -175,7 +175,7 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px}
    <div>
     <h3>Moisture from each appliance</h3>
     <div class="eq">m = P × Qty × D × η × 3600 ÷ 2260</div>
-    <p>m is moisture in kg/hr, P the rated input in kW, D the diversity (usage) factor and η the evaporation efficiency. 2260 kJ/kg is the latent heat of evaporation of water at 100 °C.</p>
+    <p>m is moisture in kg/hr, P the rated input in kW, D the usage factor (diversity) and η the evaporation efficiency. 2260 kJ/kg is the latent heat of evaporation of water at 100 °C.</p>
     <p>For appliances under a hood, the moisture released to the room is m × (1 − hood capture efficiency). The design load is the total released to the room plus the design margin.</p>
     <p>If ticked, gas combustion adds P × Qty × D × 0.146 kg/kWh for natural gas or 0.117 kg/kWh for LPG (gross input, from the chemistry of complete combustion).</p>
    </div>
@@ -189,7 +189,7 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px}
   </div>
   <h3 style="margin-top:22px">Default appliance factors</h3>
   <p class="lead">These are typical engineering estimates for loading each row, not values from one published table. Check them against manufacturer data or your project standard, and change them in any row.</p>
-  <div class="scroll"><table class="lib"><thead><tr><th>Appliance</th><th>Typical kW</th><th>η %</th><th>Diversity %</th></tr></thead><tbody id="lib"></tbody></table></div>
+  <div class="scroll"><table class="lib"><thead><tr><th>Appliance</th><th>Typical kW</th><th>Usage factor (diversity) %</th><th>Evaporation efficiency %</th></tr></thead><tbody id="lib"></tbody></table></div>
  </section>
 </main>
 <footer class="wrap">Inputs are saved in this browser only. The results are for preliminary design: check final duties against manufacturer data and the project's ventilation standard (for example DW/172 and BS EN 16282).</footer>
@@ -256,8 +256,8 @@ function rowHTML(r){const o=LIB.map(x=>`<option value="${x.k}"${x.k===r.type?' s
  <div class="ty"><label for="ty${i}">Appliance</label><select id="ty${i}" data-f="type">${o}</select></div>
  <div><label for="kw${i}">Rated kW</label><input id="kw${i}" data-f="kw" type="number" step="0.1" min="0" value="${r.kw}"></div>
  <div><label for="q${i}">Qty</label><input id="q${i}" data-f="qty" type="number" step="1" min="0" value="${r.qty}"></div>
- <div><label for="e${i}">η %</label><input id="e${i}" data-f="eta" type="number" step="1" min="0" max="100" value="${r.eta}"></div>
- <div><label for="d${i}">Diversity %</label><input id="d${i}" data-f="div" type="number" step="5" min="0" max="100" value="${r.div}"></div>
+ <div><label for="d${i}">Usage factor %</label><input id="d${i}" data-f="div" type="number" step="5" min="0" max="100" value="${r.div}" title="Usage factor (diversity): Average share of the rated input actually used over the peak hour (thermostat cycling, idle time, part load). 100% = running flat out all hour."></div>
+ <div><label for="e${i}">Evap. efficiency %</label><input id="e${i}" data-f="eta" type="number" step="1" min="0" max="100" value="${r.eta}" title="Evaporation efficiency: Share of the energy used that evaporates water into steam. Not the manufacturer's cooking efficiency."></div>
  <div><label for="h${i}">Hood</label><input id="h${i}" data-f="hood" type="checkbox"${r.hood?' checked':''} aria-label="Under hood"></div>
  <div><label for="f${i}">Fuel</label><select id="f${i}" data-f="fuel">${f}</select></div>
  <div class="out" id="o${i}">–</div>
@@ -308,7 +308,7 @@ function calc(){
  $('resNote').textContent=`Design moisture load ${fmt(W)} kg/hr (${fmt(W/3600*1000,2)} g/s). Airflows are outdoor air delivered at outdoor conditions, with the room held at ${fmt(num(S.tRm),1)} °C and ${fmt(num(S.rhRm),0)}% RH. Air extracted through the hoods counts towards this airflow if it is made up with outdoor air.`;
 
  summary=['Kitchen moisture load (energy input method, hfg 2260 kJ/kg)','',
-  ...per.map(([r,c])=>`${byK[r.type].n} x${num(r.qty)}: ${num(r.kw)} kW, eta ${num(r.eta)}%, diversity ${num(r.div)}%, ${r.hood?'under hood':'no hood'}, ${FUEL[r.fuel]} -> ${fmt(c.gen)} kg/hr generated, ${fmt(c.room)} kg/hr to room`),
+  ...per.map(([r,c])=>`${byK[r.type].n} x${num(r.qty)}: ${num(r.kw)} kW, usage factor ${num(r.div)}%, evaporation efficiency ${num(r.eta)}%, ${r.hood?'under hood':'no hood'}, ${FUEL[r.fuel]} -> ${fmt(c.gen)} kg/hr generated, ${fmt(c.room)} kg/hr to room`),
   '',`Generated: ${fmt(G)} kg/hr`,`Captured by hoods (${fmt(num(S.cap),0)}%): ${fmt(C)} kg/hr`,`Released to room: ${fmt(R)} kg/hr`,
   `Design load (+${fmt(num(S.mar),0)}% margin): ${fmt(W)} kg/hr, ${fmt(W*hrs,0)} L/day over ${fmt(hrs,1)} h`,
   `Kitchen: ${fmt(num(S.tRm),1)} C, ${fmt(num(S.rhRm),0)}% RH, ${fmt(rm.g*1000)} g/kg`,
@@ -338,7 +338,7 @@ $('comb').addEventListener('change',e=>{S.comb=e.target.checked;markEdited();cal
 let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1800)}
 $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(summary);toast('Summary copied')}catch(e){toast('Copy was blocked by the browser')}});
 
-$('lib').innerHTML=LIB.map(x=>`<tr><td>${esc(x.n)}</td><td>${x.kw}</td><td>${x.eta}</td><td>${x.div}</td></tr>`).join('');
+$('lib').innerHTML=LIB.map(x=>`<tr><td>${esc(x.n)}</td><td>${x.kw}</td><td>${x.div}</td><td>${x.eta}</td></tr>`).join('');
 loadFields();renderRows();
 }
 </script>
