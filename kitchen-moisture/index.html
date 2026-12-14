@@ -24,7 +24,7 @@ p{margin:0 0 10px}
 .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
 header{background:var(--band);color:var(--bandink);padding:36px 0 30px}
 header p{color:#9cc1cd;max-width:66ch;margin-top:12px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:2px;margin-top:28px;background:#1b4658;border:2px solid #1b4658;border-radius:14px;overflow:hidden}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:2px;margin:18px 0 22px;background:#1b4658;border:2px solid #1b4658;border-radius:14px;overflow:hidden}
 .kpi{background:var(--band);padding:18px 20px}
 .kpi span{display:block;font-size:14px;color:#9cc1cd}
 .kpi .big{font-size:clamp(34px,5vw,48px);margin:6px 0 4px;color:#fff}
@@ -99,40 +99,12 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px}
  <div class="wrap">
   <h1>Kitchen moisture load</h1>
   <p>Energy input method: works out the water vapour each cooking appliance releases, deducts what the extract hoods capture, then sizes the dehumidification or outdoor-air ventilation needed to hold the kitchen at its design RH.</p>
-  <div class="kpis">
-   <div class="kpi hot"><span>Design moisture load to room</span><div class="big" id="kRoom">–</div><small id="kRoomS"></small></div>
-   <div class="kpi"><span>Dehumidifier capacity</span><div class="big" id="kDeh">–</div><small id="kDehS"></small></div>
-   <div class="kpi"><span>Ventilation airflow, summer</span><div class="big" id="kSum">–</div><small id="kSumS"></small></div>
-   <div class="kpi"><span>Ventilation airflow, winter</span><div class="big" id="kWin">–</div><small id="kWinS"></small></div>
-  </div>
+  <p>Set the design conditions first, then add the appliances, then read the results at the bottom.</p>
  </div>
 </header>
 
-<main class="wrap">
- <section>
-  <h2>Appliances</h2>
-  <p class="lead">Choose an appliance type to load typical factors, then enter the rated input from the data plate. <b>Usage factor (diversity)</b> is the average share of the rated input actually used over the peak hour. <b>Evaporation efficiency</b> is the share of that energy that turns water into steam; it is not the manufacturer's cooking efficiency. On a computer, hover over a column name for more detail.</p>
-  <div class="bar">
-   <button class="pri" id="add" type="button">Add appliance</button>
-   <button id="copy" type="button">Copy summary</button>
-   <button id="sample" type="button">Load sample kitchen</button>
-   <button id="clear" type="button">Clear all</button>
-  </div>
-  <p class="hint" id="sampleNote">Sample kitchen loaded: replace it with your own appliances.</p>
-  <div class="head"><span>Appliance</span><span>Rated input kW</span><span>Qty</span><span title="Average share of the rated input actually used over the peak hour (thermostat cycling, idle time, part load). 100% = running flat out all hour.">Usage factor (diversity) %</span><span title="Share of the energy used that evaporates water into steam. Not the manufacturer's cooking efficiency.">Evaporation efficiency %</span><span>Hood</span><span>Fuel</span><span style="text-align:right">kg/hr to room</span><span></span></div>
-  <div id="rows"></div>
-  <div class="tot">
-   <span>Generated <b id="tGen">0</b> kg/hr</span>
-   <span>Captured by hoods <b id="tCap">0</b> kg/hr</span>
-   <span>Released to room <b id="tRoom">0</b> kg/hr</span>
-  </div>
-  <div class="bars">
-   <h3>Where the moisture comes from</h3>
-   <div class="key"><span><b></b>Released to room</span><span><b class="cap"></b>Captured by hood</span></div>
-   <div id="bars"></div>
-  </div>
- </section>
 
+<main class="wrap">
  <section>
   <h2>Room and outdoor conditions</h2>
   <p class="lead">Outdoor values are typical UK design figures. Replace them with CIBSE Guide A data for the site.</p>
@@ -161,7 +133,38 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px}
  </section>
 
  <section>
+  <h2>Appliances</h2>
+  <p class="lead">Choose an appliance type to load typical factors, then enter the rated input from the data plate. <b>Usage factor (diversity)</b> is the average share of the rated input actually used over the peak hour. <b>Evaporation efficiency</b> is the share of that energy that turns water into steam; it is not the manufacturer's cooking efficiency. On a computer, hover over a column name for more detail.</p>
+  <div class="bar">
+   <button class="pri" id="add" type="button">Add appliance</button>
+   <button id="copy" type="button">Copy summary</button>
+   <button id="sample" type="button">Load sample kitchen</button>
+   <button id="clear" type="button">Clear all</button>
+  </div>
+  <p class="hint" id="sampleNote">Sample kitchen loaded: replace it with your own appliances.</p>
+  <div class="head"><span>Appliance</span><span>Rated input kW</span><span>Qty</span><span title="Average share of the rated input actually used over the peak hour (thermostat cycling, idle time, part load). 100% = running flat out all hour.">Usage factor (diversity) %</span><span title="Share of the energy used that evaporates water into steam. Not the manufacturer's cooking efficiency.">Evaporation efficiency %</span><span>Hood</span><span>Fuel</span><span style="text-align:right">kg/hr to room</span><span></span></div>
+  <div id="rows"></div>
+  <div class="tot">
+   <span>Generated <b id="tGen">0</b> kg/hr</span>
+   <span>Captured by hoods <b id="tCap">0</b> kg/hr</span>
+   <span>Released to room <b id="tRoom">0</b> kg/hr</span>
+  </div>
+  <div class="bars">
+   <h3>Where the moisture comes from</h3>
+   <div class="key"><span><b></b>Released to room</span><span><b class="cap"></b>Captured by hood</span></div>
+   <div id="bars"></div>
+  </div>
+ </section>
+
+ <section>
   <h2>Results</h2>
+  <p class="lead">Design moisture load and the plant it needs, from the conditions and appliances above.</p>
+  <div class="kpis">
+   <div class="kpi hot"><span>Design moisture load to room</span><div class="big" id="kRoom">–</div><small id="kRoomS"></small></div>
+   <div class="kpi"><span>Dehumidifier capacity</span><div class="big" id="kDeh">–</div><small id="kDehS"></small></div>
+   <div class="kpi"><span>Ventilation airflow, summer</span><div class="big" id="kSum">–</div><small id="kSumS"></small></div>
+   <div class="kpi"><span>Ventilation airflow, winter</span><div class="big" id="kWin">–</div><small id="kWinS"></small></div>
+  </div>
   <div class="scroll"><table id="res">
    <thead><tr><th></th><th>Kitchen</th><th>Summer air</th><th>Winter air</th></tr></thead>
    <tbody></tbody>
