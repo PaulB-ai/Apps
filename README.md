@@ -66,3 +66,17 @@ To try it on a computer: `python3 -m http.server` in this folder, then open http
 - `index.html`: the whole app (programme data, views, workout player, timers, charts)
 - `manifest.webmanifest`, `sw.js`: installable app and offline support
 - `icons/`: app icons
+
+---
+
+# Kitchen moisture load
+
+`kitchen-moisture/index.html` is a separate single-page calculator. It estimates the moisture that commercial kitchen appliances release, using the energy input method, and sizes the dehumidification or ventilation needed to hold a design RH.
+
+- Moisture per appliance: `kg/hr = kW × qty × diversity × η × 3600 ÷ 2260`, where η is the share of input energy that evaporates water.
+- Hood capture efficiency takes out the moisture captured by hooded appliances. A design margin is then added.
+- Dehumidifier capacity is the design load in kg/hr and L/day.
+- Ventilation airflow comes from a psychrometric moisture balance, `Q = W ÷ (g_room − g_out) × v_out`, for summer and winter outdoor air. The calculator flags when outdoor air is too humid to do the job.
+- Optional: water vapour from gas combustion (natural gas or LPG).
+
+Default η and diversity values are typical estimates. Check them against manufacturer data.

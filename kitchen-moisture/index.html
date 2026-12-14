@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kitchen moisture load</title>
+<meta name="claude:search" content="A commercial kitchen moisture load calculator using the energy input method. List cooking appliances with rated power, evaporation efficiency and diversity, allow for hood capture, and get the moisture released to the room in kg/hr. It then sizes dehumidifier capacity and the ventilation airflow needed to hold a target relative humidity, with a psychrometric moisture balance for summer and winter outdoor air.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#dff1f7,#041a24);--ink:light-dark(#06222e,#dff1f7);--card:light-dark(#fff,#0a2b3a);
+--line:light-dark(#b4d6e2,#1b4658);--mut:light-dark(#3d5d69,#9cc1cd);--acc:#ff2e7e;--acc2:light-dark(#d0105e,#ff6fa3);
+--band:#06222e;--bandink:#dff1f7;--soft:light-dark(#eef8fb,#0d3344);--warn:light-dark(#a3122f,#ff8fa3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:500;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,50px)}
+h2{font-size:clamp(24px,3vw,30px);margin-bottom:6px}
+h3{font-size:19px;margin-bottom:10px}
+p{margin:0 0 10px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{background:var(--band);color:var(--bandink);padding:36px 0 30px}
+header p{color:#9cc1cd;max-width:66ch;margin-top:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:2px;margin-top:28px;background:#1b4658;border:2px solid #1b4658;border-radius:14px;overflow:hidden}
+.kpi{background:var(--band);padding:18px 20px}
+.kpi span{display:block;font-size:14px;color:#9cc1cd}
+.kpi .big{font-size:clamp(34px,5vw,48px);margin:6px 0 4px;color:#fff}
+.kpi.hot .big{color:var(--acc)}
+.kpi small{font-size:14px;color:#9cc1cd}
+.kpi small.bad{color:#ff8fa3}
+section{padding:34px 0 8px}
+.lead{color:var(--mut);max-width:70ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+button{font:600 15px Inter,system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button:hover{filter:brightness(1.08)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select{font:16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:8px;min-height:44px;padding:0 10px;width:100%}
+input[type=checkbox]{width:24px;min-height:24px;height:24px;accent-color:var(--acc);margin:10px 0}
+label{font-size:13px;color:var(--mut);display:block;margin-bottom:3px}
+.head,.row{display:grid;grid-template-columns:minmax(0,2.4fr) repeat(4,minmax(0,1fr)) 64px minmax(0,1.3fr) minmax(0,1.1fr) 44px;gap:10px;align-items:end}
+.head{font-size:13px;color:var(--mut);padding:0 14px 6px}
+.row{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+.row label{display:none}
+.out{font:500 20px "Space Grotesk",sans-serif;text-align:right;padding-bottom:8px}
+.out small{display:block;font:400 12px Inter,sans-serif;color:var(--mut)}
+.del{padding:0;width:44px;border-color:var(--line);color:var(--mut);font-size:20px}
+.tot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 24px;padding:12px 14px;border-top:2px solid var(--ink);font-weight:600}
+.tot b{font:500 20px "Space Grotesk",sans-serif}
+@media(max-width:900px){
+ .head{display:none}
+ .row{grid-template-columns:repeat(4,minmax(0,1fr));}
+ .row label{display:block}
+ .row .ty{grid-column:1/-1}
+ .row .out{grid-column:1/3;text-align:left}
+ .row .del{grid-column:4;justify-self:end}
+}
+@media(max-width:420px){.row{grid-template-columns:repeat(2,minmax(0,1fr))}.row .out{grid-column:1}.row .del{grid-column:2}}
+.bars{margin-top:22px;background:var(--card);border-radius:12px;padding:18px;border:1.5px solid var(--line)}
+.br{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 6.5em;gap:10px;align-items:center;margin:7px 0;font-size:14px}
+.trk{height:22px;background:var(--soft);border-radius:6px;overflow:hidden;display:flex}
+.trk i{display:block;height:100%;background:var(--acc)}
+.trk i.cap{background:light-dark(#7fb6c8,#2d6a80)}
+.br span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.key{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-bottom:6px}
+.key b{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--acc);vertical-align:-1px;margin-right:6px}
+.key b.cap{background:light-dark(#7fb6c8,#2d6a80)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-top:16px}
+fieldset{border:1.5px solid var(--line);border-radius:12px;background:var(--card);padding:16px;margin:0}
+legend{font:500 18px "Space Grotesk",sans-serif;padding:0 6px}
+.f2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.f2>div.full{grid-column:1/-1}
+.chk{display:flex;gap:10px;align-items:center}
+.chk label{margin:0;font-size:14px;color:var(--ink)}
+.hint{font-size:13px;color:var(--mut);margin-top:8px}
+table{border-collapse:collapse;width:100%;background:var(--card);border-radius:12px;overflow:hidden;font-variant-numeric:tabular-nums}
+th,td{padding:10px 14px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+thead th{background:var(--band);color:var(--bandink);font-weight:600;font-size:14px}
+tr.key2 td{font-weight:600}
+tr.key2 td:not(:first-child){color:var(--acc2);font:500 19px "Space Grotesk",sans-serif}
+.warn{color:var(--warn);font-weight:600}
+.method{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:24px;margin-top:14px}
+.eq{font:500 16px "Space Grotesk",sans-serif;background:var(--card);border-left:4px solid var(--acc);padding:10px 14px;border-radius:6px;margin:8px 0 12px;overflow-x:auto}
+.scroll{overflow-x:auto}
+.lib td,.lib th{padding:7px 12px;font-size:14px}
+footer{padding:30px 0 50px;color:var(--mut);font-size:13px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--band);color:#fff;padding:10px 18px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:8px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <h1>Kitchen moisture load</h1>
+  <p>Energy input method: works out the water vapour each cooking appliance releases, deducts what the extract hoods capture, then sizes the dehumidification or outdoor-air ventilation needed to hold the kitchen at its design RH.</p>
+  <div class="kpis">
+   <div class="kpi hot"><span>Design moisture load to room</span><div class="big" id="kRoom">–</div><small id="kRoomS"></small></div>
+   <div class="kpi"><span>Dehumidifier capacity</span><div class="big" id="kDeh">–</div><small id="kDehS"></small></div>
+   <div class="kpi"><span>Ventilation airflow, summer</span><div class="big" id="kSum">–</div><small id="kSumS"></small></div>
+   <div class="kpi"><span>Ventilation airflow, winter</span><div class="big" id="kWin">–</div><small id="kWinS"></small></div>
+  </div>
+ </div>
+</header>
+
+<main class="wrap">
+ <section>
+  <h2>Appliances</h2>
+  <p class="lead">Choose an appliance type to load typical factors, then enter the rated input from the data plate. η is the share of the input energy that ends up evaporating water. Diversity is the average share of rated input used over the peak hour.</p>
+  <div class="bar">
+   <button class="pri" id="add" type="button">Add appliance</button>
+   <button id="copy" type="button">Copy summary</button>
+   <button id="sample" type="button">Load sample kitchen</button>
+   <button id="clear" type="button">Clear all</button>
+  </div>
+  <p class="hint" id="sampleNote">Sample kitchen loaded: replace it with your own appliances.</p>
+  <div class="head"><span>Appliance</span><span>Rated input kW</span><span>Qty</span><span>η %</span><span>Diversity %</span><span>Hood</span><span>Fuel</span><span style="text-align:right">kg/hr to room</span><span></span></div>
+  <div id="rows"></div>
+  <div class="tot">
+   <span>Generated <b id="tGen">0</b> kg/hr</span>
+   <span>Captured by hoods <b id="tCap">0</b> kg/hr</span>
+   <span>Released to room <b id="tRoom">0</b> kg/hr</span>
+  </div>
+  <div class="bars">
+   <h3>Where the moisture comes from</h3>
+   <div class="key"><span><b></b>Released to room</span><span><b class="cap"></b>Captured by hood</span></div>
+   <div id="bars"></div>
+  </div>
+ </section>
+
+ <section>
+  <h2>Room and outdoor conditions</h2>
+  <p class="lead">Outdoor values are typical UK design figures. Replace them with CIBSE Guide A data for the site.</p>
+  <div class="grid">
+   <fieldset><legend>Kitchen (design)</legend><div class="f2">
+    <div><label for="tRm">Dry bulb °C</label><input id="tRm" type="number" step="0.5"></div>
+    <div><label for="rhRm">Relative humidity %</label><input id="rhRm" type="number" step="1" min="1" max="100"></div>
+    <div class="full"><label for="vol">Room volume m³ (optional, for air changes)</label><input id="vol" type="number" step="1" min="0"></div>
+   </div></fieldset>
+   <fieldset><legend>Outdoor, summer</legend><div class="f2">
+    <div><label for="tS">Dry bulb °C</label><input id="tS" type="number" step="0.5"></div>
+    <div><label for="rhS">Relative humidity %</label><input id="rhS" type="number" step="1" min="1" max="100"></div>
+   </div></fieldset>
+   <fieldset><legend>Outdoor, winter</legend><div class="f2">
+    <div><label for="tW">Dry bulb °C</label><input id="tW" type="number" step="0.5"></div>
+    <div><label for="rhW">Relative humidity %</label><input id="rhW" type="number" step="1" min="1" max="100"></div>
+   </div></fieldset>
+   <fieldset><legend>Design allowances</legend><div class="f2">
+    <div><label for="cap">Hood capture efficiency %</label><input id="cap" type="number" step="1" min="0" max="100"></div>
+    <div><label for="mar">Design margin %</label><input id="mar" type="number" step="1" min="0"></div>
+    <div><label for="hrs">Operating hours per day</label><input id="hrs" type="number" step="0.5" min="0" max="24"></div>
+    <div><label for="pr">Atmospheric pressure kPa</label><input id="pr" type="number" step="0.1"></div>
+    <div class="full chk"><input id="comb" type="checkbox"><label for="comb">Add water vapour from gas combustion (gas appliances only)</label></div>
+   </div></fieldset>
+  </div>
+ </section>
+
+ <section>
+  <h2>Results</h2>
+  <div class="scroll"><table id="res">
+   <thead><tr><th></th><th>Kitchen</th><th>Summer air</th><th>Winter air</th></tr></thead>
+   <tbody></tbody>
+  </table></div>
+  <p class="hint" id="resNote"></p>
+ </section>
+
+ <section>
+  <h2>How it's calculated</h2>
+  <div class="method">
+   <div>
+    <h3>Moisture from each appliance</h3>
+    <div class="eq">m = P × Qty × D × η × 3600 ÷ 2260</div>
+    <p>m is moisture in kg/hr, P the rated input in kW, D the diversity (usage) factor and η the evaporation efficiency. 2260 kJ/kg is the latent heat of evaporation of water at 100 °C.</p>
+    <p>For appliances under a hood, the moisture released to the room is m × (1 − hood capture efficiency). The design load is the total released to the room plus the design margin.</p>
+    <p>If ticked, gas combustion adds P × Qty × D × 0.146 kg/kWh for natural gas or 0.117 kg/kWh for LPG (gross input, from the chemistry of complete combustion).</p>
+   </div>
+   <div>
+    <h3>Dehumidification and ventilation</h3>
+    <div class="eq">Dehumidifier capacity = design load (kg/hr)</div>
+    <div class="eq">Q = W ÷ (g<sub>room</sub> − g<sub>out</sub>) × v<sub>out</sub></div>
+    <p>Q is the outdoor air volume in m³/s, W the design load in kg/s, g the moisture content in kg/kg dry air, and v<sub>out</sub> the specific volume of the outdoor air in m³/kg dry air.</p>
+    <p>Moisture content comes from g = 0.622 p<sub>w</sub> ÷ (p − p<sub>w</sub>), where p<sub>w</sub> = RH × saturation pressure (Hyland–Wexler, over water above 0 °C and over ice below). If outdoor air holds as much moisture as the room air or more, ventilation alone cannot hold the RH and you need dehumidification.</p>
+   </div>
+  </div>
+  <h3 style="margin-top:22px">Default appliance factors</h3>
+  <p class="lead">These are typical engineering estimates for loading each row, not values from one published table. Check them against manufacturer data or your project standard, and change them in any row.</p>
+  <div class="scroll"><table class="lib"><thead><tr><th>Appliance</th><th>Typical kW</th><th>η %</th><th>Diversity %</th></tr></thead><tbody id="lib"></tbody></table></div>
+ </section>
+</main>
+<footer class="wrap">Inputs are saved in this browser only. The results are for preliminary design: check final duties against manufacturer data and the project's ventilation standard (for example DW/172 and BS EN 16282).</footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const LIB=[
+ {k:'boil',n:'Boiling pan / kettle',kw:18,eta:40,div:60,f:'e'},
+ {k:'pasta',n:'Pasta boiler',kw:9,eta:45,div:70,f:'e'},
+ {k:'steam',n:'Steamer (atmospheric)',kw:12,eta:40,div:60,f:'e'},
+ {k:'combi',n:'Combi oven',kw:18,eta:20,div:60,f:'e'},
+ {k:'conv',n:'Convection oven',kw:7,eta:5,div:60,f:'e'},
+ {k:'bratt',n:'Bratt pan',kw:12,eta:25,div:50,f:'e'},
+ {k:'bain',n:'Bain-marie (wet)',kw:2,eta:30,div:80,f:'e'},
+ {k:'fry',n:'Fryer',kw:15,eta:12,div:60,f:'e'},
+ {k:'range',n:'Range / boiling top',kw:20,eta:15,div:50,f:'ng'},
+ {k:'ind',n:'Induction hob',kw:14,eta:15,div:50,f:'e'},
+ {k:'wok',n:'Wok range',kw:25,eta:15,div:60,f:'ng'},
+ {k:'grid',n:'Griddle',kw:9,eta:6,div:50,f:'e'},
+ {k:'char',n:'Chargrill',kw:12,eta:6,div:50,f:'ng'},
+ {k:'rice',n:'Rice cooker',kw:3,eta:25,div:50,f:'e'},
+ {k:'dish',n:'Dishwasher (pass-through)',kw:10,eta:15,div:70,f:'e'},
+ {k:'glass',n:'Glasswasher (under-counter)',kw:3,eta:10,div:50,f:'e'},
+ {k:'sal',n:'Salamander',kw:4,eta:2,div:40,f:'e'},
+ {k:'wb',n:'Water boiler',kw:6,eta:5,div:40,f:'e'},
+ {k:'cust',n:'Other / custom',kw:5,eta:10,div:50,f:'e'}
+];
+const byK=Object.fromEntries(LIB.map(x=>[x.k,x]));
+const FUEL={e:'Electric',ng:'Natural gas',lpg:'LPG'};
+const COMB={e:0,ng:0.146,lpg:0.117};
+const HFG=2260;
+const KEY='kitchen-moisture-v1';
+let uid=1;
+const mk=(k,o={})=>{const d=byK[k];return {id:uid++,type:k,kw:d.kw,qty:1,eta:d.eta,div:d.div,hood:true,fuel:d.f,...o}};
+const sample=()=>({rows:[mk('combi'),mk('fry',{qty:2}),mk('range'),mk('pasta'),mk('bain',{qty:2,hood:false}),mk('grid'),mk('dish')],
+ tRm:24,rhRm:55,vol:250,tS:28,rhS:45,tW:-4,rhW:90,cap:85,mar:10,hrs:12,pr:101.325,comb:false,sample:true});
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+if(!S||!Array.isArray(S.rows))S=sample();
+S.rows.forEach(r=>{r.id=uid++});
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
+const fmt=(n,d=2)=>isFinite(n)?n.toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d}):'–';
+
+/* Psychrometrics (ASHRAE Hyland–Wexler) */
+function psat(t){const T=t+273.15;
+ if(t>=0)return Math.exp(-5.8002206e3/T+1.3914993-4.8640239e-2*T+4.1764768e-5*T*T-1.4452093e-8*T**3+6.5459673*Math.log(T));
+ return Math.exp(-5.6745359e3/T+6.3925247-9.677843e-3*T+6.2215701e-7*T*T+2.0747825e-9*T**3-9.484024e-13*T**4+4.1635019*Math.log(T));}
+function air(t,rh,p){const pw=Math.min(rh,100)/100*psat(t),P=p*1000;const g=0.621945*pw/(P-pw);
+ return {g,v:0.287042*(t+273.15)*(1+1.607858*g)/p,rho:(1+g)/(0.287042*(t+273.15)*(1+1.607858*g)/p)}}
+
+function rowCalc(r){const base=num(r.kw)*num(r.qty)*num(r.div)/100;
+ const gen=base*num(r.eta)/100*3600/HFG+(S.comb?base*COMB[r.fuel]:0);
+ const capt=r.hood?gen*Math.min(Math.max(num(S.cap),0),100)/100:0;
+ return {gen,capt,room:gen-capt}}
+
+function rowHTML(r){const o=LIB.map(x=>`<option value="${x.k}"${x.k===r.type?' selected':''}>${esc(x.n)}</option>`).join('');
+ const f=Object.entries(FUEL).map(([k,v])=>`<option value="${k}"${k===r.fuel?' selected':''}>${v}</option>`).join('');
+ const i=r.id;
+ return `<div class="row" data-id="${i}">
+ <div class="ty"><label for="ty${i}">Appliance</label><select id="ty${i}" data-f="type">${o}</select></div>
+ <div><label for="kw${i}">Rated kW</label><input id="kw${i}" data-f="kw" type="number" step="0.1" min="0" value="${r.kw}"></div>
+ <div><label for="q${i}">Qty</label><input id="q${i}" data-f="qty" type="number" step="1" min="0" value="${r.qty}"></div>
+ <div><label for="e${i}">η %</label><input id="e${i}" data-f="eta" type="number" step="1" min="0" max="100" value="${r.eta}"></div>
+ <div><label for="d${i}">Diversity %</label><input id="d${i}" data-f="div" type="number" step="5" min="0" max="100" value="${r.div}"></div>
+ <div><label for="h${i}">Hood</label><input id="h${i}" data-f="hood" type="checkbox"${r.hood?' checked':''} aria-label="Under hood"></div>
+ <div><label for="f${i}">Fuel</label><select id="f${i}" data-f="fuel">${f}</select></div>
+ <div class="out" id="o${i}">–</div>
+ <button class="del" type="button" data-del="${i}" aria-label="Remove appliance">×</button></div>`}
+
+function renderRows(){$('rows').innerHTML=S.rows.length?S.rows.map(rowHTML).join(''):'<p class="hint">No appliances yet. Use Add appliance.</p>';calc()}
+
+const FIELDS=['tRm','rhRm','vol','tS','rhS','tW','rhW','cap','mar','hrs','pr'];
+function loadFields(){FIELDS.forEach(f=>$(f).value=S[f]??'');$('comb').checked=!!S.comb;$('sampleNote').hidden=!S.sample}
+
+let summary='';
+function calc(){
+ let G=0,C=0,R=0;const per=[];
+ S.rows.forEach(r=>{const c=rowCalc(r);G+=c.gen;C+=c.capt;R+=c.room;per.push([r,c]);
+  const o=$('o'+r.id);if(o)o.innerHTML=`${fmt(c.room,2)}<small>of ${fmt(c.gen,2)} generated</small>`});
+ $('tGen').textContent=fmt(G);$('tCap').textContent=fmt(C);$('tRoom').textContent=fmt(R);
+ const mx=Math.max(...per.map(([,c])=>c.gen),1e-9);
+ $('bars').innerHTML=per.length?per.slice().sort((a,b)=>b[1].gen-a[1].gen).map(([r,c])=>`<div class="br"><span>${esc(byK[r.type].n)}${num(r.qty)>1?' ×'+num(r.qty):''}</span><span class="trk"><i style="width:${c.room/mx*100}%"></i><i class="cap" style="width:${c.capt/mx*100}%"></i></span><span>${fmt(c.gen)} kg/hr</span></div>`).join(''):'<p class="hint">Add appliances to see the breakdown.</p>';
+
+ const W=R*(1+num(S.mar)/100), p=num(S.pr)||101.325, hrs=num(S.hrs);
+ const rm=air(num(S.tRm),num(S.rhRm),p), su=air(num(S.tS),num(S.rhS),p), wi=air(num(S.tW),num(S.rhW),p);
+ const flow=o=>{const dg=rm.g-o.g;if(dg<=0)return null;const m=W/3600/dg;return {m,q:m*o.v,dg}};
+ const fs=flow(su), fw=flow(wi), vol=num(S.vol);
+ const ach=f=>f&&vol>0?f.q*3600/vol:NaN;
+
+ $('kRoom').textContent=fmt(W)+' kg/hr';
+ $('kRoomS').textContent=`${fmt(R)} released + ${fmt(num(S.mar),0)}% margin · ${fmt(W*HFG/3600,1)} kW latent`;
+ $('kDeh').textContent=fmt(W)+' kg/hr';
+ $('kDehS').textContent=`${fmt(W,1)} L/hr · ${fmt(W*hrs,0)} L/day over ${fmt(hrs,1)} h at ${fmt(num(S.tRm),1)} °C, ${fmt(num(S.rhRm),0)}% RH`;
+ const kv=(id,f,o)=>{const b=$(id),s=$(id+'S');
+  if(!f){b.textContent='Not possible';s.textContent=`Outdoor air (${fmt(o.g*1000,1)} g/kg) is not drier than the room (${fmt(rm.g*1000,1)} g/kg): dehumidify instead`;s.className='bad';return}
+  b.textContent=fmt(f.q,2)+' m³/s';s.className='';s.textContent=`${fmt(f.q*3600,0)} m³/hr`+(isFinite(ach(f))?` · ${fmt(ach(f),1)} air changes/hr`:'')};
+ kv('kSum',fs,su);kv('kWin',fw,wi);
+
+ const cell=(f,fn)=>f?fn(f):'<span class="warn">Not possible</span>';
+ const rows=[
+  ['Dry bulb °C',fmt(num(S.tRm),1),fmt(num(S.tS),1),fmt(num(S.tW),1)],
+  ['Relative humidity %',fmt(num(S.rhRm),0),fmt(num(S.rhS),0),fmt(num(S.rhW),0)],
+  ['Moisture content g/kg dry air',fmt(rm.g*1000),fmt(su.g*1000),fmt(wi.g*1000)],
+  ['Specific volume m³/kg dry air',fmt(rm.v,3),fmt(su.v,3),fmt(wi.v,3)],
+  ['Moisture pick-up Δg g/kg','',cell(fs,f=>fmt(f.dg*1000)),cell(fw,f=>fmt(f.dg*1000))],
+  ['Dry air mass flow kg/s','',cell(fs,f=>fmt(f.m,3)),cell(fw,f=>fmt(f.m,3))],
+  ['Outdoor air volume m³/s','',cell(fs,f=>fmt(f.q,2)),cell(fw,f=>fmt(f.q,2)),1],
+  ['Outdoor air volume m³/hr','',cell(fs,f=>fmt(f.q*3600,0)),cell(fw,f=>fmt(f.q*3600,0))],
+  ['Air changes per hour','',vol>0?cell(fs,f=>fmt(ach(f),1)):'–',vol>0?cell(fw,f=>fmt(ach(f),1)):'–']
+ ];
+ $('res').tBodies[0].innerHTML=rows.map(r=>`<tr${r[4]?' class="key2"':''}><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
+ $('resNote').textContent=`Design moisture load ${fmt(W)} kg/hr (${fmt(W/3600*1000,2)} g/s). Airflows are outdoor air delivered at outdoor conditions, with the room held at ${fmt(num(S.tRm),1)} °C and ${fmt(num(S.rhRm),0)}% RH. Air extracted through the hoods counts towards this airflow if it is made up with outdoor air.`;
+
+ summary=['Kitchen moisture load (energy input method, hfg 2260 kJ/kg)','',
+  ...per.map(([r,c])=>`${byK[r.type].n} x${num(r.qty)}: ${num(r.kw)} kW, eta ${num(r.eta)}%, diversity ${num(r.div)}%, ${r.hood?'under hood':'no hood'}, ${FUEL[r.fuel]} -> ${fmt(c.gen)} kg/hr generated, ${fmt(c.room)} kg/hr to room`),
+  '',`Generated: ${fmt(G)} kg/hr`,`Captured by hoods (${fmt(num(S.cap),0)}%): ${fmt(C)} kg/hr`,`Released to room: ${fmt(R)} kg/hr`,
+  `Design load (+${fmt(num(S.mar),0)}% margin): ${fmt(W)} kg/hr, ${fmt(W*hrs,0)} L/day over ${fmt(hrs,1)} h`,
+  `Kitchen: ${fmt(num(S.tRm),1)} C, ${fmt(num(S.rhRm),0)}% RH, ${fmt(rm.g*1000)} g/kg`,
+  `Summer outdoor ${fmt(num(S.tS),1)} C ${fmt(num(S.rhS),0)}% RH (${fmt(su.g*1000)} g/kg): `+(fs?`${fmt(fs.q,2)} m3/s (${fmt(fs.q*3600,0)} m3/hr)`:'ventilation cannot hold RH, dehumidify'),
+  `Winter outdoor ${fmt(num(S.tW),1)} C ${fmt(num(S.rhW),0)}% RH (${fmt(wi.g*1000)} g/kg): `+(fw?`${fmt(fw.q,2)} m3/s (${fmt(fw.q*3600,0)} m3/hr)`:'ventilation cannot hold RH, dehumidify')
+ ].join('\n');
+ save();
+}
+
+function markEdited(){if(S.sample){S.sample=false;$('sampleNote').hidden=true}}
+
+$('rows').addEventListener('input',e=>{const t=e.target,f=t.dataset.f;if(!f)return;
+ const r=S.rows.find(x=>x.id==t.closest('.row').dataset.id);if(!r)return;markEdited();
+ if(f==='type'){const d=byK[t.value];Object.assign(r,{type:t.value,kw:d.kw,eta:d.eta,div:d.div,fuel:d.f});
+  const id=r.id;$('kw'+id).value=d.kw;$('e'+id).value=d.eta;$('d'+id).value=d.div;$('f'+id).value=d.f}
+ else if(f==='hood')r.hood=t.checked;
+ else if(f==='fuel')r.fuel=t.value;
+ else r[f]=t.value;
+ calc()});
+$('rows').addEventListener('change',e=>{if(e.target.dataset.f==='hood'){const r=S.rows.find(x=>x.id==e.target.closest('.row').dataset.id);if(r){r.hood=e.target.checked;calc()}}});
+$('rows').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;markEdited();S.rows=S.rows.filter(r=>r.id!=b.dataset.del);renderRows()});
+$('add').addEventListener('click',()=>{markEdited();S.rows.push(mk('cust'));renderRows();const last=S.rows[S.rows.length-1];$('ty'+last.id).focus()});
+$('sample').addEventListener('click',()=>{S=sample();loadFields();renderRows();toast('Sample kitchen loaded')});
+$('clear').addEventListener('click',()=>{markEdited();S.rows=[];renderRows()});
+FIELDS.forEach(f=>$(f).addEventListener('input',e=>{S[f]=e.target.value;markEdited();calc()}));
+$('comb').addEventListener('change',e=>{S.comb=e.target.checked;markEdited();calc()});
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1800)}
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(summary);toast('Summary copied')}catch(e){toast('Copy was blocked by the browser')}});
+
+$('lib').innerHTML=LIB.map(x=>`<tr><td>${esc(x.n)}</td><td>${x.kw}</td><td>${x.eta}</td><td>${x.div}</td></tr>`).join('');
+loadFields();renderRows();
+}
+</script>
+</body>
+</html>
